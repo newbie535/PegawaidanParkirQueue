@@ -8,7 +8,6 @@ package dikelas.pegawaidanparkir.model;
  *
  * @author Asus TUF
  */
-import java.util.Scanner;
 
 public class Pegawai extends Person {
     private String nip;
@@ -46,31 +45,4 @@ public class Pegawai extends Person {
     public Waktu getDatang() { return datang; }
     public Waktu getPulang() { return pulang; }
 
-    public void inputData(Scanner input) {
-        System.out.print("NIP    : ");
-        setNip(input.nextLine());
-
-        inputPerson(input);
-
-        int pilihanGol;
-        do {
-            System.out.print("Golongan (1-4): ");
-            pilihanGol = input.nextInt();
-            input.nextLine();
-
-            if (pilihanGol < 1 || pilihanGol > 4) {
-                System.out.println("Golongan harus 1 sampai 4!");
-            }
-        } while (pilihanGol < 1 || pilihanGol > 4);
-
-        setGol(pilihanGol);
-
-        System.out.println("Waktu Datang:");
-        datang.inputWaktu(input);
-
-        System.out.println("Waktu Pulang:");
-        pulang.inputWaktu(input);
-
-        input.nextLine();
-    }
 }

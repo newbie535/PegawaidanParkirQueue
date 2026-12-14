@@ -8,7 +8,6 @@ package dikelas.pegawaidanparkir.model;
  *
  * @author Asus TUF
  */
-import java.util.Scanner;
 
 public class QueuePegawai {
     private NodePegawai front;
@@ -75,14 +74,6 @@ public class QueuePegawai {
         return bantu.getData();
     }
 
-    public void inputDalam(Scanner input, int banyakTambah) {
-        for (int i = 0; i < banyakTambah; i++) {
-            System.out.println("\n===== ANTREAN PEGAWAI KE-" + (jumlah + 1) + " =====");
-            Pegawai p = new Pegawai();
-            p.inputData(input);
-            enqueue(p);
-        }
-    }
 
     public int hitungGajiPokok(int gol) {
         switch (gol) {
@@ -121,56 +112,6 @@ public class QueuePegawai {
         int gajiLembur = jamLembur * hitungTarifLembur(pegawai.getGol());
 
         return gajiPokok + gajiLembur;
-    }
-
-    public void tampilData() {
-        System.out.println("\nDAFTAR ANTREAN GAJI HARIAN PT INFORMATIKA (FIFO - FRONT TO REAR)");
-        String garis = "+-----+----------+--------------+--------------+------+------------+------------+--------------+--------------+------------+--------------+--------------+--------------+";
-
-        System.out.println(garis);
-        System.out.printf(
-            "| %-3s | %-8s | %-12s | %-12s | %-4s | %-10s | %-10s | %-12s | %-12s | %-10s | %12s | %12s | %-12s |%n",
-            "No", "NIP", "Nama", "Alamat", "Gol",
-            "Datang", "Pulang", "Lama(Void)", "Lama(Return)",
-            "Lembur", "Gaji Pokok", "Gaji Lembur", "Total Gaji"
-        );
-        System.out.println(garis);
-
-        NodePegawai bantu = front;
-        int no = 1;
-
-        while (bantu != null) {
-            Pegawai pegawai = bantu.getData();
-
-            Waktu lamaVoid = new Waktu();
-            lamaVoid.selisihVoid(pegawai.getDatang(), pegawai.getPulang());
-
-            Waktu kalkulator = new Waktu();
-            Waktu lamaReturn = kalkulator.selisihReturn(pegawai.getDatang(), pegawai.getPulang());
-
-            int jamLembur = hitungJamLembur(lamaReturn);
-            Waktu lamaLembur = new Waktu();
-            lamaLembur.dariDetik(jamLembur * 3600);
-
-            int gajiPokok = hitungGajiPokok(pegawai.getGol());
-            int gajiLembur = jamLembur * hitungTarifLembur(pegawai.getGol());
-            int totalGaji = gajiPokok + gajiLembur;
-
-            System.out.printf(
-                "| %-3d | %-8s | %-12s | %-12s | %-4d | %-10s | %-10s | %-12s | %-12s | %-10s | %,12d | %,12d | %,12d |%n",
-                no++, pegawai.getNip(), pegawai.getNama(), pegawai.getAlamat(), pegawai.getGol(),
-                pegawai.getDatang().tampilWaktu(), pegawai.getPulang().tampilWaktu(),
-                lamaVoid.tampilWaktu(), lamaReturn.tampilWaktu(), lamaLembur.tampilWaktu(),
-                gajiPokok, gajiLembur, totalGaji
-            );
-
-            bantu = bantu.getNext();
-        }
-
-        System.out.println(garis);
-        System.out.printf("%nRata-rata Gaji : Rp%,.2f%n", hitungRataRata());
-        System.out.printf("Gaji Tertinggi : Rp%,d%n", cariTertinggi());
-        System.out.printf("Gaji Terendah  : Rp%,d%n", cariTerendah());
     }
 
     public double hitungRataRata() {

@@ -8,7 +8,6 @@ package dikelas.pegawaidanparkir.model;
  *
  * @author Asus TUF
  */
-import java.util.Scanner;
 
 public class Waktu {
     private int jam;
@@ -59,37 +58,4 @@ public class Waktu {
         return hasil;
     }
 
-    public void selisihVoid(Waktu awal, Waktu akhir) {
-        int selisih = akhir.keDetik() - awal.keDetik();
-        if (selisih < 0) {
-            selisih += 24 * 3600;
-        }
-        dariDetik(selisih);
-    }
-
-    public void inputWaktu(Scanner input) {
-        do {
-            System.out.print("Jam    : ");
-            jam = input.nextInt();
-            if (jam < 0 || jam > 23) {
-                System.out.println("Jam harus 0-23.");
-            }
-        } while (jam < 0 || jam > 23);
-
-        do {
-            System.out.print("Menit  : ");
-            menit = input.nextInt();
-            if (menit < 0 || menit > 59) {
-                System.out.println("Menit harus 0-59.");
-            }
-        } while (menit < 0 || menit > 59);
-
-        do {
-            System.out.print("Detik  : ");
-            detik = input.nextInt();
-            if (detik < 0 || detik > 59) {
-                System.out.println("Detik harus 0-59.");
-            }
-        } while (detik < 0 || detik > 59);
-    }
 }

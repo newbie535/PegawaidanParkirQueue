@@ -8,7 +8,6 @@ package dikelas.pegawaidanparkir.model;
  *
  * @author Asus TUF
  */
-import java.util.Scanner;
 
 public class Person {
     protected String nama;
@@ -30,11 +29,4 @@ public class Person {
     public String getNama() { return nama; }
     public String getAlamat() { return alamat; }
 
-    public void inputPerson(Scanner input) {
-        System.out.print("Nama   : ");
-        setNama(input.nextLine());
-
-        System.out.print("Alamat : ");
-        setAlamat(input.nextLine());
-    }
 }

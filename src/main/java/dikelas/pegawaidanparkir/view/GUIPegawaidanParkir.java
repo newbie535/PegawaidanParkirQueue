@@ -41,16 +41,22 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
             "Umum (Tanpa Identitas)"
         }));
 
-        TextFieldJamMasuk.setText("8");
-        TextFieldMenitMasuk.setText("0");
-        TextFieldDetikMasuk.setText("0");
-        TextFieldJamPulang.setText("17");
-        TextFieldMenitPulang.setText("0");
-        TextFieldDetikPulang.setText("0");
+        TextFieldJamMasuk.setText("");
+        TextFieldMenitMasuk.setText("");
+        TextFieldDetikMasuk.setText("");
+        TextFieldJamPulang.setText("");
+        TextFieldMenitPulang.setText("");
+        TextFieldDetikPulang.setText("");
 
         TextFieldNamaUmum.setText("");
         TextFieldAlamatUmum.setText("");
-        TextFieldLamaParkir.setText("1");
+        
+        TextFieldJamMasukParkir.setText("");
+        TextFieldMenitMasukParkir.setText("");
+        TextFieldDetikMasukParkir.setText("");
+        TextFieldJamPulangParkir.setText("");
+        TextFieldMenitPulangParkir.setText("");
+        TextFieldDetikPulangParkir.setText("");
 
         ButtonEnqueuePegawai.addActionListener(e -> aksiEnqueuePegawai());
         ButtonDequeuePegawai.addActionListener(e -> aksiDequeuePegawai());
@@ -62,19 +68,36 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
 
         ComboBoxJenis.addActionListener(e -> aturStatusInputParkir());
         ComboBoxStatus.addActionListener(e -> aturStatusInputParkir());
+        ComboBoxPegawai.addActionListener(e -> aturStatusInputParkir());
 
         aturStatusInputParkir();
     }
 
     private void aturStatusInputParkir() {
         int statusIdx = ComboBoxStatus.getSelectedIndex(); // 0: Pegawai, 1: Umum Nama, 2: Umum Tanpa Identitas
-        boolean isTruk = ComboBoxJenis.getSelectedItem() != null &&
-                         ComboBoxJenis.getSelectedItem().toString().equals("Truk");
 
         ComboBoxPegawai.setEnabled(statusIdx == 0);
         TextFieldNamaUmum.setEnabled(statusIdx == 1);
         TextFieldAlamatUmum.setEnabled(statusIdx == 1);
-        TextFieldLamaParkir.setEnabled(statusIdx != 0 || isTruk);
+        boolean perluWaktu = statusIdx != 0;
+        TextFieldJamMasukParkir.setEnabled(perluWaktu);
+        TextFieldMenitMasukParkir.setEnabled(perluWaktu);
+        TextFieldDetikMasukParkir.setEnabled(perluWaktu);
+        TextFieldJamPulangParkir.setEnabled(perluWaktu);
+        TextFieldMenitPulangParkir.setEnabled(perluWaktu);
+        TextFieldDetikPulangParkir.setEnabled(perluWaktu);
+
+        // Pegawai: tampilkan jam dari tabel pegawai
+        int idx = ComboBoxPegawai.getSelectedIndex();
+        if (statusIdx == 0 && idx >= 0 && idx < queuePegawai.getJumlah()) {
+            Pegawai p = queuePegawai.getPegawai(idx);
+            TextFieldJamMasukParkir.setText(String.valueOf(p.getDatang().getJam()));
+            TextFieldMenitMasukParkir.setText(String.valueOf(p.getDatang().getMenit()));
+            TextFieldDetikMasukParkir.setText(String.valueOf(p.getDatang().getDetik()));
+            TextFieldJamPulangParkir.setText(String.valueOf(p.getPulang().getJam()));
+            TextFieldMenitPulangParkir.setText(String.valueOf(p.getPulang().getMenit()));
+            TextFieldDetikPulangParkir.setText(String.valueOf(p.getPulang().getDetik()));
+        }
     }
 
     private Waktu validasiWaktu(String jStr, String mStr, String dStr, String ket) throws Exception {
@@ -102,6 +125,10 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
 
             if (nama.isEmpty() || nip.isEmpty() || alamat.isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Nama, NIP, dan Alamat wajib diisi!", "Validasi Input", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            if (nama.matches(".*\\d.*")) {
+                JOptionPane.showMessageDialog(this, "Nama tidak boleh mengandung angka!");
                 return;
             }
 
@@ -239,8 +266,8 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
 
         if (statusIdx == 0) {
             if (queuePegawai.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Belum ada data pegawai di antrean! Dialihkan ke Umum (Tanpa Identitas).");
-                pemilik = new Person("-", "-");
+                JOptionPane.showMessageDialog(this, "Belum ada data pegawai! Isi dulu di tab Gaji Pegawai.");
+                return;
             } else {
                 pemilik = queuePegawai.getPegawai(ComboBoxPegawai.getSelectedIndex());
             }
@@ -251,33 +278,42 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
                 JOptionPane.showMessageDialog(this, "Nama Umum dan Alamat Umum wajib diisi!", "Validasi Input", JOptionPane.WARNING_MESSAGE);
                 return;
             }
+            if (namaUmum.matches(".*\\d.*")) {
+                JOptionPane.showMessageDialog(this, "Nama tidak boleh mengandung angka!");
+                return;
+            }
             pemilik = new Person(namaUmum, alamatUmum);
         } else { // Umum tanpa Identitas
             pemilik = new Person("-", "-");
         }
 
         int lamaParkir = 1;
+        Waktu masuk = null;
+        Waktu keluar = null;
         boolean isPegawai = (pemilik instanceof Pegawai);
-        boolean isTruk = jenis.equals("Truk");
 
-        if (!isPegawai || isTruk) {
+        if (isPegawai) {
+            Pegawai p = (Pegawai) pemilik;
+            masuk = p.getDatang();
+            keluar = p.getPulang();
+        } else {
             try {
-                lamaParkir = Integer.parseInt(TextFieldLamaParkir.getText().trim());
-                if (lamaParkir <= 0) {
-                    JOptionPane.showMessageDialog(this, "Lama parkir minimal 1 jam!", "Validasi Input", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-            } catch (NumberFormatException e) {
-                JOptionPane.showMessageDialog(this, "Lama parkir harus berupa angka bulat!", "Input Tidak Valid", JOptionPane.ERROR_MESSAGE);
+                masuk = validasiWaktu(TextFieldJamMasukParkir.getText(), TextFieldMenitMasukParkir.getText(), TextFieldDetikMasukParkir.getText(), "Masuk");
+                keluar = validasiWaktu(TextFieldJamPulangParkir.getText(), TextFieldMenitPulangParkir.getText(), TextFieldDetikPulangParkir.getText(), "Keluar");
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(this, e.getMessage(), "Input Tidak Valid", JOptionPane.ERROR_MESSAGE);
                 return;
             }
         }
+        Waktu durasi = new Waktu().selisihReturn(masuk, keluar);
+        lamaParkir = Math.max(1, (durasi.keDetik() + 3599) / 3600);
 
         Kendaraan k;
         if (jenis.equals("Mobil")) k = new Mobil(plat, pemilik, lamaParkir);
         else if (jenis.equals("Motor")) k = new Motor(plat, pemilik, lamaParkir);
         else k = new Truk(plat, pemilik, lamaParkir);
 
+        k.setWaktu(masuk, keluar);
         queueParkir.enqueue(k);
         TextFieldPlat.setText("");
         TextFieldNamaUmum.setText("");
@@ -299,7 +335,7 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
 
     private void refreshTabelParkir() {
         String[] kolom = {
-            "No", "Plat", "Jenis Kendaraan", "Status pemilik", "Lama", "Biaya Parkir"
+            "No", "Plat", "Jenis Kendaraan", "Status pemilik", "Masuk", "Keluar", "Lama", "Biaya Parkir"
         };
 
         DefaultTableModel model = new DefaultTableModel(kolom, 0) {
@@ -314,15 +350,15 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
             Kendaraan k = queueParkir.getKendaraan(i);
             int biaya = k.hitungBiayaParkir();
 
-            String strLama = (k.getPemilik() instanceof Pegawai && !(k instanceof Truk))
-                    ? "Flat(<=24h)"
-                    : k.getLamaParkir() + " Jam";
+            String strLama = k.getLamaParkir() + " Jam";
 
             model.addRow(new Object[]{
                 (i + 1),
                 k.getPlatNomor(),
                 k.getJenis(),
                 k.getStatusPemilik(),
+                k.getWaktuMasuk() == null ? "-" : k.getWaktuMasuk().tampilWaktu(),
+                k.getWaktuKeluar() == null ? "-" : k.getWaktuKeluar().tampilWaktu(),
                 strLama,
                 String.format("Rp%,d", biaya)
             });
@@ -389,10 +425,16 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
         jLabel15 = new javax.swing.JLabel();
         TextFieldNamaUmum = new javax.swing.JTextField();
         TextFieldAlamatUmum = new javax.swing.JTextField();
-        TextFieldLamaParkir = new javax.swing.JTextField();
         jLabel16 = new javax.swing.JLabel();
         jLabel17 = new javax.swing.JLabel();
-        jLabel19 = new javax.swing.JLabel();
+        jLabel22 = new javax.swing.JLabel();
+        TextFieldJamMasukParkir = new javax.swing.JTextField();
+        TextFieldMenitMasukParkir = new javax.swing.JTextField();
+        TextFieldDetikMasukParkir = new javax.swing.JTextField();
+        jLabel23 = new javax.swing.JLabel();
+        TextFieldJamPulangParkir = new javax.swing.JTextField();
+        TextFieldMenitPulangParkir = new javax.swing.JTextField();
+        TextFieldDetikPulangParkir = new javax.swing.JTextField();
         LabelJudul = new javax.swing.JLabel();
         ButtonKeluar = new javax.swing.JButton();
 
@@ -511,7 +553,7 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
                             .addGroup(jPanel1Layout.createSequentialGroup()
                                 .addComponent(LabelJudulTabel)
                                 .addGap(145, 145, 145)))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 96, Short.MAX_VALUE)))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 109, Short.MAX_VALUE)))
                 .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(ButtonDummyConst)
                     .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
@@ -633,49 +675,68 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
 
         TextFieldAlamatUmum.setText("Alamat");
 
-        TextFieldLamaParkir.setText("jam");
-
         jLabel16.setText("Nama Umum");
 
         jLabel17.setText("Alamat Umum");
 
-        jLabel19.setText("Lama Parkir");
+        jLabel22.setText("Waktu Masuk :");
+
+        TextFieldJamMasukParkir.setText("Jam");
+
+        TextFieldMenitMasukParkir.setText("Menit");
+
+        TextFieldDetikMasukParkir.setText("Detik");
+
+        jLabel23.setText("Waktu Pulang :");
+
+        TextFieldJamPulangParkir.setText("Jam");
+
+        TextFieldMenitPulangParkir.setText("Menit");
+
+        TextFieldDetikPulangParkir.setText("Detik");
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
+                .addGap(49, 49, 49)
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addGap(49, 49, 49)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                                .addComponent(TextFieldPlat)
-                                .addComponent(jLabel13))
-                            .addComponent(ComboBoxJenis, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel18))
-                        .addGap(52, 52, 52)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(ComboBoxStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(ComboBoxPegawai, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel14, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel15))
-                        .addGap(61, 61, 61)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(TextFieldNamaUmum)
-                            .addComponent(TextFieldAlamatUmum)
-                            .addComponent(jLabel16)
-                            .addComponent(jLabel17, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-                        .addGap(66, 66, 66)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(TextFieldLamaParkir, javax.swing.GroupLayout.PREFERRED_SIZE, 77, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel19))
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 212, Short.MAX_VALUE))
+                    .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                        .addComponent(TextFieldPlat)
+                        .addComponent(jLabel13))
+                    .addComponent(ComboBoxJenis, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel18))
+                .addGap(52, 52, 52)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(ComboBoxStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(ComboBoxPegawai, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel14, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(jLabel15))
+                .addGap(61, 61, 61)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(TextFieldNamaUmum)
+                    .addComponent(TextFieldAlamatUmum)
+                    .addComponent(jLabel16)
+                    .addComponent(jLabel17, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                .addGap(18, 18, 18)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
+                    .addComponent(TextFieldMenitMasukParkir)
+                    .addComponent(TextFieldJamMasukParkir)
+                    .addComponent(TextFieldDetikMasukParkir)
+                    .addComponent(jLabel22))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel3Layout.createSequentialGroup()
-                        .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(ButtonEqueueParkir)
-                        .addGap(28, 28, 28)))
+                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(TextFieldDetikPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(TextFieldMenitPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(TextFieldJamPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, 71, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addGap(7, 7, 7))
+                    .addComponent(jLabel23))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 108, Short.MAX_VALUE)
+                .addComponent(ButtonEqueueParkir)
+                .addGap(0, 0, 0)
                 .addComponent(ButtonDequeueParkir)
                 .addGap(26, 26, 26))
             .addGroup(jPanel3Layout.createSequentialGroup()
@@ -690,27 +751,43 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(jPanel3Layout.createSequentialGroup()
+                .addGap(20, 20, 20)
                 .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addGap(131, 131, 131)
-                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(ButtonDequeueParkir)
-                            .addComponent(ButtonEqueueParkir))
+                        .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addGroup(jPanel3Layout.createSequentialGroup()
+                                .addGap(111, 111, 111)
+                                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                    .addComponent(ButtonDequeueParkir)
+                                    .addComponent(ButtonEqueueParkir)))
+                            .addGroup(jPanel3Layout.createSequentialGroup()
+                                .addComponent(jLabel22)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(TextFieldJamMasukParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(TextFieldMenitMasukParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                                    .addComponent(TextFieldDetikMasukParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                    .addComponent(TextFieldDetikPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addGroup(jPanel3Layout.createSequentialGroup()
+                                .addComponent(jLabel23)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(TextFieldJamPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                                .addComponent(TextFieldMenitPulangParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                         .addGap(5, 5, 5)
                         .addComponent(LabelJudulParkir))
                     .addGroup(jPanel3Layout.createSequentialGroup()
-                        .addGap(20, 20, 20)
                         .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(jLabel13)
                             .addComponent(jLabel14)
-                            .addComponent(jLabel16)
-                            .addComponent(jLabel19))
+                            .addComponent(jLabel16))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(TextFieldPlat, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(ComboBoxStatus, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(TextFieldNamaUmum, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(TextFieldLamaParkir, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(TextFieldNamaUmum, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                         .addGroup(jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(jLabel18)
@@ -844,12 +921,17 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
     private javax.swing.JTextField TextFieldAlamat;
     private javax.swing.JTextField TextFieldAlamatUmum;
     private javax.swing.JTextField TextFieldDetikMasuk;
+    private javax.swing.JTextField TextFieldDetikMasukParkir;
     private javax.swing.JTextField TextFieldDetikPulang;
+    private javax.swing.JTextField TextFieldDetikPulangParkir;
     private javax.swing.JTextField TextFieldJamMasuk;
+    private javax.swing.JTextField TextFieldJamMasukParkir;
     private javax.swing.JTextField TextFieldJamPulang;
-    private javax.swing.JTextField TextFieldLamaParkir;
+    private javax.swing.JTextField TextFieldJamPulangParkir;
     private javax.swing.JTextField TextFieldMenitMasuk;
+    private javax.swing.JTextField TextFieldMenitMasukParkir;
     private javax.swing.JTextField TextFieldMenitPulang;
+    private javax.swing.JTextField TextFieldMenitPulangParkir;
     private javax.swing.JTextField TextFieldNIP;
     private javax.swing.JTextField TextFieldNama;
     private javax.swing.JTextField TextFieldNamaUmum;
@@ -860,7 +942,8 @@ public class GUIPegawaidanParkir extends javax.swing.JFrame {
     private javax.swing.JLabel jLabel16;
     private javax.swing.JLabel jLabel17;
     private javax.swing.JLabel jLabel18;
-    private javax.swing.JLabel jLabel19;
+    private javax.swing.JLabel jLabel22;
+    private javax.swing.JLabel jLabel23;
     private javax.swing.JLabel jLabel3;
     private javax.swing.JLabel jLabel4;
     private javax.swing.JLabel jLabel5;

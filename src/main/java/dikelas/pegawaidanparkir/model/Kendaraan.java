@@ -12,6 +12,9 @@ public abstract class Kendaraan {
     private String platNomor;
     private Person pemilik;
     private int lamaParkir;
+    private Waktu waktuMasuk;
+    private Waktu waktuKeluar;
+    
 
     public Kendaraan() {
         platNomor = "";
@@ -34,6 +37,13 @@ public abstract class Kendaraan {
     public int getLamaParkir() { return lamaParkir; }
     public void setLamaParkir(int lamaParkir) { this.lamaParkir = lamaParkir; }
 
+    public void setWaktu(Waktu masuk, Waktu keluar) {
+        this.waktuMasuk = masuk;
+        this.waktuKeluar = keluar;
+    }
+    
+    public Waktu getWaktuMasuk() { return waktuMasuk; }
+    public Waktu getWaktuKeluar() { return waktuKeluar; }
     public abstract int hitungBiayaParkir();
     public abstract String getJenis();
 
